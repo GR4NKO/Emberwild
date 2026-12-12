@@ -1,0 +1,17 @@
+{
+  "name": "emberwild-online",
+  "version": "1.0.0",
+  "description": "Emberwild Online: a small 2.5D multiplayer RPG",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  }
+}

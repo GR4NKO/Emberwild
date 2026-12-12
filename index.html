@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Emberwild Online</title>
+<meta name="description" content="A small 2.5D multiplayer fantasy RPG. Build your own stats, pick any weapon, learn skills, forge gear and fight the Ashen Golem with friends.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1220;--panel:rgba(14,16,30,.86);--ink:#f3ecd8;--dim:#b4ad9c;--gold:#f2c14e;--red:#e0483e;--blue:#4f9cff;--green:#5fd47a;--line:rgba(242,193,78,.38)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 "Pixelify Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:7px}
+.small{font-size:12px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#c{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
+#ov{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-weight:600;font-size:13px;text-shadow:0 1px 0 #000,0 0 4px #000,1px 0 0 #000,-1px 0 0 #000}
+.lbl .hb{height:4px;background:#000;margin:2px auto 0;width:40px;border-radius:1px;overflow:hidden}
+.lbl .hb i{display:block;height:100%;background:var(--red)}
+.npc{color:var(--gold)}.you{color:#9fe2ff}.mon{color:#ffd0c8;font-size:12px}
+.num{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:18px;text-shadow:0 2px 0 #000,0 0 6px #000;white-space:nowrap}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fffbef;color:#1b1408;padding:4px 8px;border-radius:6px;font-size:13px;max-width:180px;white-space:normal;text-align:center}
+
+#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;align-items:flex-start}
+#me{padding:7px 9px;width:min(220px,50vw);pointer-events:auto}
+#me b{color:var(--gold)}
+.bar{position:relative;height:12px;background:#262836;border-radius:2px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;transition:width .15s}
+.bar span{position:absolute;inset:0;font-size:10px;line-height:12px;text-align:center;text-shadow:0 1px 0 #000}
+#hp i{background:var(--red)}#mp i{background:var(--blue)}#xp{height:5px}#xp i{background:var(--gold)}
+#tgt{margin-top:6px;padding:6px 9px;width:min(220px,50vw);display:none}
+#tgt .bar i{background:#d9553e}
+#side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#mini{width:104px;height:104px;border-radius:6px;border:2px solid var(--line);image-rendering:pixelated;background:#1d3550}
+#info{padding:5px 9px;text-align:right;font-size:13px}
+#info span{color:var(--gold)}
+#bossbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 128px);width:min(420px,70vw);padding:6px 10px;display:none;text-align:center;pointer-events:none}
+#bossbar .bar{height:10px}#bossbar .bar i{background:linear-gradient(90deg,#b8321f,#ff8a3a)}
+#log{position:fixed;left:8px;top:calc(max(8px,env(safe-area-inset-top)) + 150px);width:min(300px,62vw);pointer-events:none;font-size:13px}
+#log div{background:rgba(10,12,20,.7);padding:3px 7px;border-radius:4px;margin-bottom:3px;overflow-wrap:anywhere;transition:opacity 1s}
+#log div.old{opacity:0}#log em{font-style:normal;color:var(--gold)}#log .sys{color:#a8e0b0}
+#toast{position:fixed;left:50%;top:34%;transform:translateX(-50%);font-size:24px;font-weight:700;color:var(--gold);text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .4s;text-align:center;width:90vw}
+#dead{position:fixed;inset:0;display:none;place-items:center;background:rgba(60,0,0,.45);font-size:34px;font-weight:700;text-align:center;pointer-events:none;text-shadow:0 3px 0 #000}
+#dead div{font-size:16px;font-weight:400}
+#conn{position:fixed;left:50%;bottom:45%;transform:translateX(-50%);padding:10px 16px;display:none;z-index:8}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="ov"></div>
+
+<div id="hud">
+ <div>
+  <div id="me" class="panel">
+   <div><b id="nm">Wanderer</b> <span class="small">Lv <span id="lv">1</span></span></div>
+   <div class="bar" id="hp"><i></i><span></span></div>
+   <div class="bar" id="mp"><i></i><span></span></div>
+   <div class="bar" id="xp"><i></i></div>
+  </div>
+  <div id="tgt" class="panel"><div id="tgtn"></div><div class="bar"><i></i><span></span></div></div>
+ </div>
+ <div id="side">
+  <canvas id="mini" width="104" height="104"></canvas>
+  <div id="info" class="panel"><div>Gold <span id="gold">0</span></div><div class="small" id="net">Offline</div></div>
+ </div>
+</div>
+<div id="bossbar" class="panel"><div id="bossn">Ashen Golem</div><div class="bar"><i></i></div></div>
+<div id="log"></div>
+<div id="toast"></div>
+<div id="dead"><p>You fell<div id="deadt"></div></p></div>
+<div id="conn" class="panel">Connection lost. Reconnecting…</div>
+
+<style>
+#ctrl{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;padding:0 12px;pointer-events:none}
+#stick{width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(242,193,78,.55);border:2px solid var(--gold)}
+#acts{position:relative;width:200px;height:190px;pointer-events:none}
+#acts button{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:var(--panel);border:2px solid var(--line);font-weight:600;font-size:12px;line-height:1.05;padding:2px;overflow:hidden}
+#bA{right:0;bottom:0;width:86px;height:86px;font-size:17px!important;background:#7a2a22!important;border-color:var(--gold)!important}
+.sk{width:58px;height:58px}
+#s0{right:94px;bottom:2px}#s1{right:84px;bottom:68px}#s2{right:22px;bottom:96px}
+#bP{right:150px;bottom:110px;width:48px;height:48px}
+.sk .cd{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);height:0}
+.sk.lock{opacity:.5}
+.sk b{position:relative;display:block}
+#top{position:fixed;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 176px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#top button{background:var(--panel);border:2px solid var(--line);border-radius:6px;min-width:60px;min-height:40px;padding:0 10px;position:relative}
+#top button .dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--red);display:none}
+#bT{display:none;background:#2a5a3a!important}
+#keys{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--dim);pointer-events:none;white-space:nowrap}
+@media (hover:hover) and (pointer:fine){#stick{visibility:hidden}}
+@media (hover:none),(pointer:coarse){#keys{display:none}}
+</style>
+<div id="ctrl">
+ <div id="stick"><div id="knob"></div></div>
+ <div id="acts">
+  <button id="bP" aria-label="Potion">Pot<br><span id="potn">0</span></button>
+  <button class="sk" id="s2"><div class="cd"></div><b></b></button>
+  <button class="sk" id="s1"><div class="cd"></div><b></b></button>
+  <button class="sk" id="s0"><div class="cd"></div><b></b></button>
+  <button id="bA" aria-label="Attack">Attack</button>
+ </div>
+</div>
+<div id="top"><button id="bM">Menu<span class="dot" id="mdot"></span></button><button id="bC">Chat</button><button id="bT">Talk</button></div>
+<div id="keys">WASD move · Space attack · 1 2 3 skills · Tab target · Q potion · E talk · M menu · Enter chat</div>
+
+<style>
+#chatbar{position:fixed;left:8px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 4px);display:none;gap:6px;padding:6px;z-index:9}
+#chatbar.on{display:flex}
+#chatbar input{flex:1;font:16px "Pixelify Sans",sans-serif;background:#1d2030;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px 10px;-webkit-user-select:text;user-select:text}
+#chatbar button{background:var(--gold);color:#1b1408;border-radius:4px;padding:0 14px;font-weight:700;min-height:44px}
+#modal{position:fixed;inset:0;display:none;place-items:center;z-index:7;background:rgba(5,6,12,.55);padding:12px}
+#modal.on{display:grid}
+#mbox{width:min(520px,100%);max-height:min(640px,calc(100dvh - 40px));display:flex;flex-direction:column}
+#mhead{display:flex;align-items:center;gap:6px;padding:10px 12px 0}
+#mhead h2{margin:0;font-size:20px;color:var(--gold);flex:1}
+#mclose{min-width:44px;min-height:44px;font-size:20px}
+#tabs{display:flex;gap:6px;padding:8px 12px 0;flex-wrap:wrap}
+#tabs button{padding:8px 12px;border-radius:5px;background:#24283c;border:1px solid transparent;min-height:40px}
+#tabs button.on{border-color:var(--gold);color:var(--gold)}
+#mbody{padding:10px 12px 14px;overflow:auto;touch-action:pan-y}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.row .t{flex:1}
+.row .t div:first-child{font-weight:600}
+.btn{background:#2b3050;border:1px solid var(--line);border-radius:5px;padding:8px 12px;min-height:40px;white-space:nowrap}
+.btn.go{background:var(--gold);color:#1b1408;font-weight:700;border-color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:default}
+.stat{font-size:20px;font-weight:700;color:var(--gold);width:44px;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:6px 0 10px;font-size:14px}
+.grid2 span{color:var(--gold);float:right}
+h3{margin:12px 0 2px;font-size:15px;color:var(--gold)}
+.pill{display:inline-block;background:#2b3050;border-radius:4px;padding:1px 6px;margin:2px 4px 0 0;font-size:12px}
+.pill.miss{color:#ff8a7a}
+</style>
+<form id="chatbar" class="panel" autocomplete="off"><input id="chatin" maxlength="100" placeholder="Say something to everyone" aria-label="Chat message"><button>Send</button></form>
+<div id="modal"><div id="mbox" class="panel"><div id="mhead"><h2 id="mtitle"></h2><button id="mclose" aria-label="Close">✕</button></div><div id="tabs"></div><div id="mbody"></div></div></div>
+
+<style>
+#title{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 28%,rgba(242,120,40,.28),transparent 60%),linear-gradient(#0d0f1a,#1a1330 70%,#2a1622);overflow:auto}
+#tcard{width:min(420px,100%);text-align:center}
+#tcard h1{font-size:clamp(40px,12vw,62px);line-height:1.05;margin:0;color:var(--gold);text-shadow:0 4px 0 #6a2a14,0 0 30px rgba(242,140,40,.5)}
+#tcard .sub{margin:6px 0 20px;color:var(--dim)}
+#tcard label{display:block;text-align:left;font-size:14px;color:var(--dim);margin:0 0 6px}
+#tname{width:100%;font:18px "Pixelify Sans",sans-serif;padding:10px 12px;border-radius:5px;border:2px solid var(--line);background:#1d2030;color:var(--ink);margin-bottom:16px;-webkit-user-select:text;user-select:text}
+#sw{display:flex;gap:10px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+#sw button{width:44px;height:44px;border-radius:6px;border:3px solid transparent}
+#sw button.on{border-color:#fff}
+#play{width:100%;background:var(--gold);color:#1b1408;font-weight:700;font-size:22px;padding:12px;border-radius:6px;box-shadow:0 4px 0 #8a5a14}
+#play:disabled{opacity:.6}
+#tmsg{margin-top:12px;font-size:14px;color:var(--dim);min-height:20px}
+#tnote{margin-top:8px;font-size:13px;color:#8d8778}
+</style>
+<div id="title"><div id="tcard">
+ <h1>Emberwild</h1>
+ <div class="sub">Build your own fighter. Pick any weapon. Bring friends to break the Ashen Golem.</div>
+ <label for="tname">Your name</label><input id="tname" maxlength="14" placeholder="Wanderer">
+ <label>Tunic colour</label><div id="sw"></div>
+ <button id="play">Enter the realm</button>
+ <div id="tmsg"></div>
+ <div id="tnote">Your character saves in this browser. Everyone on this server shares one world.</div>
+</div></div>
+
+<script type="module" src="game.js"></script>
+</body></html>
